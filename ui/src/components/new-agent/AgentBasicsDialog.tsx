@@ -8,7 +8,7 @@ import type { Agent } from "@paperclipai/shared";
 import { agentsApi } from "@/api/agents";
 import { buildNewAgentRuntimeConfig } from "@/lib/new-agent-runtime-config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw } from "lucide-react";
 import { adaptersApi } from "@/api/adapters";
 import { instanceSettingsApi } from "@/api/instanceSettings";
 import { useCloudInstance } from "@/hooks/useCloudInstance";
@@ -36,10 +36,14 @@ export type AgentBasics = {
 };
 export { AdapterMark } from "../AdapterMark";
 
-function AgentBasicsCharacter() {
-  const { selectedCompanyId } = useCompany();
-  const { appearance } = useAgentAppearanceDraft(`${selectedCompanyId}:new-agent`);
-  return <AgentCharacter appearance={appearance} state="sleepy" muted size={256} className="size-48" trackingScope="page" />;
+function AgentBasicsCharacter({ appearance, onRandomize }: { appearance: ReturnType<typeof useAgentAppearanceDraft>["appearance"]; onRandomize: () => void }) {
+  return <div className="flex flex-col items-center gap-2">
+    <AgentCharacter appearance={appearance} state="sleepy" muted size={256} className="size-48" trackingScope="page" />
+    <Button type="button" variant="ghost" size="sm" onClick={onRandomize}>
+      <RefreshCw className="size-4" />
+      Cambiar retrato
+    </Button>
+  </div>;
 }
 
 export function AgentBasicsDialog({
@@ -194,18 +198,18 @@ export function AgentBasicsDialog({
       >
         <div
           className="flex items-center gap-2 px-6 py-5 text-xs text-muted-foreground"
-          aria-label="New agent progress"
+          aria-label="Progreso del alta del empleado"
         >
           <span
             className={cn(step === "name" && "font-medium text-foreground")}
           >
-            1. Name
+            1. Nombre
           </span>
           <ChevronRight className="size-3" />
           <span
             className={cn(step === "adapter" && "font-medium text-foreground")}
           >
-            2. Adapter
+            2. Motor de IA
           </span>
         </div>
         <form
@@ -217,31 +221,31 @@ export function AgentBasicsDialog({
         >
           <div className="flex min-h-0 flex-col gap-7 overflow-y-auto px-6 pb-8 sm:px-10">
             <div className="flex flex-col items-center gap-4 text-center">
-              {open && <AgentBasicsCharacter />}
+              {open && <AgentBasicsCharacter appearance={appearanceDraft.appearance} onRandomize={appearanceDraft.randomize} />}
               <div className="space-y-2">
                 <DialogTitle className="text-3xl font-semibold tracking-tight">
                   {step === "name"
-                    ? "Meet your next agent"
-                    : "Choose an adapter"}
+                    ? "Conoce a tu nuevo empleado"
+                    : "Elige su motor de IA"}
                 </DialogTitle>
                 <DialogDescription className="text-base">
                   {step === "name"
-                    ? "Start with a name. Make them your own."
-                    : `How should ${name.trim()} work?`}
+                    ? "Elige un nombre y un retrato original. Podrás cambiarlos más adelante."
+                    : `¿Con qué motor debe trabajar ${name.trim()}?`}
                 </DialogDescription>
               </div>
             </div>
             {step === "name" ? (
               <div className="space-y-2">
                 <label htmlFor={id} className="text-sm font-medium">
-                  Agent name
+                  Nombre del empleado
                 </label>
                 <Input
                   id={id}
                   autoFocus
                   disabled={saving}
                   maxLength={100}
-                  placeholder="e.g. Darnold"
+                  placeholder="Por ejemplo, Elena"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   className="h-12 text-base"
@@ -253,23 +257,23 @@ export function AgentBasicsDialog({
                     className="px-0 text-muted-foreground"
                     onClick={onInvite}
                   >
-                    Invite an external agent
+                    Invitar a un agente externo
                   </Button>
                 )}
               </div>
             ) : (
               <fieldset className="space-y-4">
-                <legend className="sr-only">Adapter</legend>
+                <legend className="sr-only">Motor de IA</legend>
                 {adaptersView.kind === "loading" || adaptersView.kind === "reconnecting" ? (
                   <p role="status" className="text-sm text-muted-foreground">
-                    Loading adapters…
+                    Cargando motores de IA…
                   </p>
                 ) : null}
                 {adaptersView.kind === "error" ? (
                   <QueryErrorState
                     size="inline"
                     error={adaptersView.error}
-                    action="load the adapter list"
+                    action="cargar la lista de motores de IA"
                     onRetry={adaptersView.retry}
                     retrying={adaptersView.isFetching}
                   />
@@ -304,7 +308,7 @@ export function AgentBasicsDialog({
                             {display.label}
                           </span>
                           {adapter.type === "antigravity_runtime" && !antigravityQualified && (
-                            <span className="text-xs text-muted-foreground">{antigravityCandidate ? "Candidate" : "Not available yet"}</span>
+                            <span className="text-xs text-muted-foreground">{antigravityCandidate ? "Candidato" : "Todavía no disponible"}</span>
                           )}
                           {adapterType === adapter.type && (
                             <Check className="absolute right-2 top-2 size-3.5" />
@@ -326,11 +330,11 @@ export function AgentBasicsDialog({
               onClick={() => (step === "name" ? onClose() : setStep("name"))}
             >
               {step === "name" ? (
-                "Cancel"
+                "Cancelar"
               ) : (
                 <>
                   <ArrowLeft className="size-4" />
-                  Back
+                  Atrás
                 </>
               )}
             </Button>
@@ -338,7 +342,7 @@ export function AgentBasicsDialog({
               type="submit"
               disabled={saving || !name.trim() || (step === "adapter" && !validAdapter)}
             >
-              {saving ? "Saving…" : step === "name" ? "Choose adapter" : "Configure agent"}
+              {saving ? "Guardando…" : step === "name" ? "Elegir motor" : "Configurar empleado"}
               <ArrowRight className="size-4" />
             </Button>
           </div>

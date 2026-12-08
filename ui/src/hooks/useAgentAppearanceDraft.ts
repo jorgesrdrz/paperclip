@@ -15,5 +15,13 @@ export function useAgentAppearanceDraft(draftKey: string) {
   }
   const [draft, setDraft] = useState(() => ({ key, appearance: readDraft() }));
   if (draft.key !== key) setDraft({ key, appearance: readDraft() });
-  return { appearance: draft.appearance, clear() { try { sessionStorage.removeItem(key); } catch { /* Best effort. */ } } };
+  return {
+    appearance: draft.appearance,
+    randomize() {
+      const appearance = randomAgentAppearance();
+      try { sessionStorage.setItem(key, JSON.stringify(appearance)); } catch { /* In-memory draft still works. */ }
+      setDraft({ key, appearance });
+    },
+    clear() { try { sessionStorage.removeItem(key); } catch { /* Best effort. */ } },
+  };
 }
